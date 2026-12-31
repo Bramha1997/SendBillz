@@ -4,15 +4,18 @@ using SendBillz.Interfaces;
 using SendBillz.Models;
 using SendBillz.Services;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows.Input;
 
 namespace SendBillz.ViewModel
 {
-    public class MainPageViewModel : NotifyProperty
+    public class MainPageViewModel : NotifyProperty, IDisposable
     {
         #region Private variables
 
         private readonly IDialogService _dialogService;
+        private bool _isDisposed;
 
         private bool _contentVisibility;
         private bool _pdfGeneratorLoaderVisibility;
@@ -30,13 +33,13 @@ namespace SendBillz.ViewModel
         private ObservableCollection<InvoiceItem> _items = [];
         private byte[] _logoBytes = [];
         private byte[] _signBytes = [];
-        private ImageSource _logoImageSource;
-        private ImageSource _signImageSource; 
+        private ImageSource? _logoImageSource;
+        private ImageSource? _signImageSource;
 
-        private IAsyncRelayCommand _generatePdfCommand;
-        private IAsyncRelayCommand _uploadLogoCommand;
-        private IAsyncRelayCommand _uploadSignCommand;
-        private ICommand _addItemCommand;
+        private IAsyncRelayCommand _generatePdfCommand = null!;
+        private IAsyncRelayCommand _uploadLogoCommand = null!;
+        private IAsyncRelayCommand _uploadSignCommand = null!;
+        private ICommand _addItemCommand = null!;
 
         #endregion
 
@@ -77,7 +80,7 @@ namespace SendBillz.ViewModel
                 OnPropertyChanged(nameof(StoreName));
             }
         }
-        
+
         public required string StoreStreetAddress
         {
             get { return _storeStreetAddress; }
@@ -87,7 +90,7 @@ namespace SendBillz.ViewModel
                 OnPropertyChanged(nameof(StoreStreetAddress));
             }
         }
-        
+
         public required string StoreLandmark
         {
             get { return _storeLandmark; }
@@ -97,7 +100,7 @@ namespace SendBillz.ViewModel
                 OnPropertyChanged(nameof(StoreLandmark));
             }
         }
-        
+
         public required string StorePinCode
         {
             get { return _storePinCode; }
@@ -178,7 +181,7 @@ namespace SendBillz.ViewModel
             }
         }
 
-        public ImageSource LogoImageSource
+        public ImageSource? LogoImageSource
         {
             get { return _logoImageSource; }
             set
@@ -188,7 +191,7 @@ namespace SendBillz.ViewModel
             }
         }
 
-        public ImageSource SignImageSource
+        public ImageSource? SignImageSource
         {
             get { return _signImageSource; }
             set
@@ -233,16 +236,10 @@ namespace SendBillz.ViewModel
 
             ContentVisibility = true;
             PdfGeneratorLoaderVisibility = false;
-            TotalAmount = "Total: ₹0.00"; 
+            TotalAmount = "Total: ₹0.00";
             InvoiceDate = DateTime.Now;
 
-            Items.CollectionChanged += (s, e) =>
-            {
-                if (e.NewItems != null)
-                    foreach (InvoiceItem item in e.NewItems)
-                        item.PropertyChanged += (_, _) => UpdateTotal();
-                UpdateTotal();
-            };
+            Items.CollectionChanged += OnItemsCollectionChanged;
 
             // add one
             Items.Add(CreateItem());
@@ -250,7 +247,53 @@ namespace SendBillz.ViewModel
 
         #endregion
 
+        #region Public methods
+
+        public void Dispose()
+        {
+            if (_isDisposed) return;
+
+            // Unsubscribe from the collection and every remaining item
+            Items.CollectionChanged -= OnItemsCollectionChanged;
+
+            foreach (var item in Items)
+            {
+                item.PropertyChanged -= OnItemPropertyChanged;
+            }
+
+            _isDisposed = true;
+            GC.SuppressFinalize(this);
+        }
+
+        #endregion
+
         #region Private methods
+
+        private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems != null)
+            {
+                foreach (InvoiceItem item in e.OldItems)
+                {
+                    item.PropertyChanged -= OnItemPropertyChanged;
+                }
+            }
+
+            if (e.NewItems != null)
+            {
+                foreach (InvoiceItem item in e.NewItems)
+                {
+                    item.PropertyChanged += OnItemPropertyChanged;
+                }
+            }
+
+            UpdateTotal();
+        }
+
+        private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            UpdateTotal();
+        }
 
         /// <summary>
         /// Method to create items.
@@ -264,7 +307,9 @@ namespace SendBillz.ViewModel
                 Items.Remove(item);
                 UpdateTotal();
             });
+
             item.PropertyChanged += (_, _) => UpdateTotal();
+
             return item;
         }
 
@@ -273,19 +318,74 @@ namespace SendBillz.ViewModel
         /// </summary>
         private void UpdateTotal()
         {
-            double total = 0;
+            decimal total = 0m;
             foreach (var item in Items)
             {
                 var qty = item.Quantity;
                 var price = item.UnitPrice;
                 var disc = qty * item.Discount;
-                var discAmmount = price * (disc / 100);
+                var discAmount = price * (disc / 100m);
                 var gstRate = item.GstRate;
-                var amount = qty * price - discAmmount;
-                var gstAmt = amount * (gstRate / 100);
+                var amount = qty * price - discAmount;
+                var gstAmt = amount * (gstRate / 100m);
                 total += amount + gstAmt;
             }
+
             TotalAmount = $"Total: ₹{total:F2}";
+        }
+
+        /// <summary>
+        /// Method to pick image bytes from the gallery.
+        /// </summary>
+        /// <param name="pickerTitle"></param>
+        /// <param name="itemLabel"></param>
+        /// <param name="actionLabel"></param>
+        /// <returns></returns>
+        private async Task<byte[]?> PickImageBytesAsync(string pickerTitle, string itemLabel, string actionLabel)
+        {
+            try
+            {
+                var results = await MediaPicker.PickPhotosAsync(new MediaPickerOptions
+                {
+                    Title = pickerTitle,
+                    SelectionLimit = 1
+                });
+
+                FileResult? result = results?.FirstOrDefault();
+                if (result == null)
+                {
+                    return null;
+                }
+
+                using Stream stream = await result.OpenReadAsync();
+                using MemoryStream memoryStream = new();
+                await stream.CopyToAsync(memoryStream);
+
+                if (memoryStream.Length > MaxImageSizeInBytes)
+                {
+                    await _dialogService.ShowAlertAsync(
+                        "File Too Large",
+                        $"The selected {itemLabel} exceeds the maximum size of 1 MB.",
+                        "OK");
+                    return null;
+                }
+
+                return memoryStream.ToArray();
+            }
+            catch (FeatureNotSupportedException)
+            {
+                await _dialogService.ShowAlertAsync("Unsupported", "This feature is not supported on your device.", "OK");
+            }
+            catch (PermissionException)
+            {
+                await _dialogService.ShowAlertAsync("Permission Denied", "Permission to access photos was denied.", "OK");
+            }
+            catch (Exception ex)
+            {
+                await _dialogService.ShowAlertAsync("Error", $"Unable to {actionLabel}: {ex.Message}", "OK");
+            }
+
+            return null;
         }
 
         #endregion
@@ -316,23 +416,23 @@ namespace SendBillz.ViewModel
             BuyerInfo buyer = new BuyerInfo { Name = BuyerName, Gstin = BuyerName };
             string invNum = InvoiceNumber;
             string invDate = InvoiceDate.Date.ToString("dd/MM/yyyy");
-            double total = 0;
+            decimal total = 0m;
 
             foreach (var item in Items)
             {
                 int qty = item.Quantity;
-                double price = item.UnitPrice;
-                double disc = qty * item.Discount;
-                double discAmmount = price * (disc / 100);
-                double gstRate = item.GstRate;
-                double amount = qty * price - discAmmount;
-                double gstAmt = amount * (gstRate / 100);
+                var price = item.UnitPrice;
+                var disc = qty * item.Discount;
+                var discAmount = price * (disc / 100m);
+                var gstRate = item.GstRate;
+                var amount = qty * price - discAmount;
+                var gstAmt = amount * (gstRate / 100m);
                 total += amount + gstAmt;
             }
 
             string? storeName = StoreName ?? null;
-            string? storeAddress = string.IsNullOrWhiteSpace(StoreLandmark) ? 
-                                    $"{StoreStreetAddress}\n{StorePinCode}" : 
+            string? storeAddress = string.IsNullOrWhiteSpace(StoreLandmark) ?
+                                    $"{StoreStreetAddress}\n{StorePinCode}" :
                                     $"{StoreStreetAddress}\n{StoreLandmark}\n{StorePinCode}";
 
             string filePath = Path.Combine(FileSystem.AppDataDirectory, $"invoice_{DateTime.Now.Ticks}.pdf");
@@ -366,52 +466,11 @@ namespace SendBillz.ViewModel
         /// <returns></returns>
         private async Task ExecuteUploadLogoCommandAsync()
         {
-            try
+            byte[]? bytes = await PickImageBytesAsync("Please select a logo image", "logo", "upload logo");
+            if (bytes != null)
             {
-                FileResult? result = await MediaPicker.PickPhotoAsync(new MediaPickerOptions
-                {
-                    Title = "Please select a logo image"
-                });
-
-                if (result != null)
-                {
-                    FileResult copyOfResult = result;
-                    Stream stream = await result.OpenReadAsync();
-                    Stream resultStreamCopy = await copyOfResult.OpenReadAsync();
-
-                    LogoImageSource = ImageSource.FromStream(() => stream);
-
-                    if (resultStreamCopy != null)
-                    {
-                        using (MemoryStream memoryStream = new MemoryStream())
-                        {
-                            await resultStreamCopy.CopyToAsync(memoryStream);
-
-                            if (memoryStream.Length > MaxImageSizeInBytes)
-                            {
-                                await _dialogService.ShowAlertAsync(
-                                    "File Too Large",
-                                    "The selected logo exceeds the maximum size of 1 MB.",
-                                    "OK");
-                                return;
-                            }
-
-                            _logoBytes = memoryStream.ToArray();
-                        }
-                    }
-                }
-            }
-            catch (FeatureNotSupportedException)
-            {
-                await _dialogService.ShowAlertAsync("Unsupported", "This feature is not supported on your device.", "OK");
-            }
-            catch (PermissionException)
-            {
-                await _dialogService.ShowAlertAsync("Permission Denied", "Permission to access photos was denied.", "OK");
-            }
-            catch (Exception ex)
-            {
-                await _dialogService.ShowAlertAsync("Error", $"Unable to upload logo: {ex.Message}", "OK");
+                _logoBytes = bytes;
+                LogoImageSource = ImageSource.FromStream(() => new MemoryStream(_logoBytes));
             }
         }
 
@@ -421,51 +480,11 @@ namespace SendBillz.ViewModel
         /// <returns></returns>
         private async Task ExecuteUploadSignCommandAsync()
         {
-            try
+            byte[]? bytes = await PickImageBytesAsync("Please select a sign image", "sign image", "upload sign");
+            if (bytes != null)
             {
-                FileResult? result = await MediaPicker.PickPhotoAsync(new MediaPickerOptions
-                {
-                    Title = "Please select a sign image"
-                });
-
-                if (result != null)
-                {
-                    FileResult copyOfResult = result;
-                    Stream stream = await result.OpenReadAsync();
-                    Stream resultStreamCopy = await copyOfResult.OpenReadAsync();
-                    SignImageSource = ImageSource.FromStream(() => stream);
-
-                    if (resultStreamCopy != null)
-                    {
-                        using (MemoryStream memoryStream = new MemoryStream())
-                        {
-                            await resultStreamCopy.CopyToAsync(memoryStream);
-
-                            if (memoryStream.Length > MaxImageSizeInBytes)
-                            {
-                                await _dialogService.ShowAlertAsync(
-                                    "File Too Large",
-                                    "The selected sign image exceeds the maximum size of 1 MB.",
-                                    "OK");
-                                return;
-                            }
-
-                            _signBytes = memoryStream.ToArray();
-                        }
-                    }
-                }
-            }
-            catch (FeatureNotSupportedException)
-            {
-                await _dialogService.ShowAlertAsync("Unsupported", "This feature is not supported on your device.", "OK");
-            }
-            catch (PermissionException)
-            {
-                await _dialogService.ShowAlertAsync("Permission Denied", "Permission to access photos was denied.", "OK");
-            }
-            catch (Exception ex)
-            {
-                await _dialogService.ShowAlertAsync("Error", $"Unable to upload sign: {ex.Message}", "OK");
+                _signBytes = bytes;
+                SignImageSource = ImageSource.FromStream(() => new MemoryStream(_signBytes));
             }
         }
 

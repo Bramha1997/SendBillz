@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net8.0-android;net8.0-ios</TargetFrameworks>
+		<TargetFrameworks>net11.0-android;net11.0-ios</TargetFrameworks>
 
 		<OutputType>Exe</OutputType>
 		<RootNamespace>SendBillz</RootNamespace>
@@ -20,16 +20,14 @@
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">11.0</SupportedOSPlatformVersion>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appicon.svg" BaseSize="128,128" />
 		<MauiSplashScreen Include="Resources\Splash\sendbillz.svg" Color="#FFFFFF" />
-
-		<!-- Splash Screen -->
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
@@ -42,32 +40,27 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <MauiFont Remove="Resources\Fonts\NotoSans-Bold.ttf" />
-	  <MauiFont Remove="Resources\Fonts\NotoSans-SemiBold.ttf" />
+		<MauiFont Remove="Resources\Fonts\NotoSans-Regular.ttf" />
+		<MauiFont Remove="Resources\Fonts\NotoSans-Bold.ttf" />
+		<MauiFont Remove="Resources\Fonts\NotoSans-SemiBold.ttf" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <None Remove="Resources\AppIcon\appicon.svg" />
-	  <None Remove="Resources\Splash\sendbillz.png" />
-	  <None Remove="Resources\Splash\sendbillz.svg" />
-	</ItemGroup>
-	
 	<ItemGroup>
 		<EmbeddedResource Include="Resources/Fonts/NotoSans-Regular.ttf" Alias="NotoSans" />
-		<EmbeddedResource Include="Resources\Fonts\NotoSans-Bold.ttf" />
-		<EmbeddedResource Include="Resources\Fonts\NotoSans-SemiBold.ttf" />
+		<EmbeddedResource Include="Resources/Fonts/NotoSans-Bold.ttf" />
+		<EmbeddedResource Include="Resources/Fonts/NotoSans-SemiBold.ttf" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
-		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="PdfSharpCore" Version="1.3.67" />
+		<PackageReference Include="SixLabors.ImageSharp" Version="2.1.9" />
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Folder Include="Resources\Images\" />
+		<Folder Include="Resources\Images\" />
 	</ItemGroup>
 
 </Project>
