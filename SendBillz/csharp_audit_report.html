@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>C# Solution Audit Report (AST)</title>
+<style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }
+    .container { max-width: 1280px; margin: auto; }
+    .header { background: #0f172a; color: white; padding: 20px 24px; border-radius: 8px; margin-bottom: 20px; }
+    .header h1 { margin: 0 0 6px 0; font-size: 22px; }
+    .header p { margin: 0; color: #94a3b8; font-size: 13px; }
+    .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+    .card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid #cbd5e1; }
+    .card.critical { border-color: #991b1b; }
+    .card.error { border-color: #dc2626; }
+    .card.warning { border-color: #d97706; }
+    .card.info { border-color: #2563eb; }
+    .card h3 { margin: 0; font-size: 12px; text-transform: uppercase; color: #64748b; }
+    .card .num { font-size: 26px; font-weight: bold; margin-top: 4px; }
+    .controls { display: flex; gap: 10px; margin-bottom: 16px; }
+    input[type="text"] { flex: 1; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    select { padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; background: white; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    th { background: #f1f5f9; text-align: left; padding: 12px 14px; font-size: 12px; text-transform: uppercase; color: #475569; border-bottom: 1px solid #e2e8f0; }
+    td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; font-size: 14px; vertical-align: top; }
+    tr:hover { background: #f8fafc; }
+    .file-col { font-family: Consolas, monospace; font-weight: 600; color: #334155; }
+    .line-col { font-family: Consolas, monospace; color: #64748b; }
+    .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: white; }
+    .badge.critical { background: #991b1b; }
+    .badge.error { background: #dc2626; }
+    .badge.warning { background: #d97706; }
+    .badge.info { background: #2563eb; }
+    .health-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+    .health-card { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); text-align: center; }
+    .health-card h3 { margin: 0 0 12px 0; font-size: 13px; color: #334155; text-align: left; }
+    .grade-circle { width: 56px; height: 56px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; color: white; margin-bottom: 10px; }
+    .grade-A { background: #00aa00; }
+    .grade-B { background: #80cc00; }
+    .grade-C { background: #f59e0b; }
+    .grade-D { background: #ea580c; }
+    .grade-E { background: #d4333f; }
+    .health-detail { font-size: 12px; color: #64748b; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>C# Static Analysis Report (Tree-sitter AST)</h1>
+        <p>Target: C:\Users\bramha\Downloads\SendBillz-master\SendBillz &bull; Scanned 21 C# file(s) &bull; Generated 2026-12-18 19:14:48</p>
+    </div>
+    <div class="health-grid">
+        <div class="health-card">
+            <h3>Releasability</h3>
+            <div class="grade-circle grade-A">A</div>
+            <div class="health-detail">Passed Gate</div>
+        </div>
+        
+        <div class="health-card">
+            <h3>Reliability</h3>
+            <div class="grade-circle grade-A">A</div>
+            <div class="health-detail">0 issue(s)</div>
+        </div>
+        
+        <div class="health-card">
+            <h3>Security Vulnerabilities</h3>
+            <div class="grade-circle grade-A">A</div>
+            <div class="health-detail">0 vulnerability(s)</div>
+        </div>
+        
+        <div class="health-card">
+            <h3>Security Review</h3>
+            <div class="grade-circle grade-A">A</div>
+            <div class="health-detail">0 hotspot(s)</div>
+        </div>
+        
+        <div class="health-card">
+            <h3>Maintainability</h3>
+            <div class="grade-circle grade-A">A</div>
+            <div class="health-detail">30m tech debt (1.9%)</div>
+        </div>
+        </div>
+    <div class="cards">
+        <div class="card"><h3>Total Issues</h3><div class="num">3</div></div>
+        <div class="card critical"><h3>Critical</h3><div class="num">0</div></div>
+        <div class="card error"><h3>Errors</h3><div class="num">0</div></div>
+        <div class="card warning"><h3>Warnings</h3><div class="num">3</div></div>
+        <div class="card info"><h3>Info</h3><div class="num">0</div></div>
+    </div>
+    <div class="controls">
+        <input type="text" id="searchInput" onkeyup="debouncedFilter()" placeholder="Filter by rule, role, file, category, or message...">
+        <select id="severityFilter" onchange="filterTable()">
+            <option value="ALL">All Severities</option>
+            <option value="CRITICAL">Critical Only</option>
+            <option value="ERROR">Errors Only</option>
+            <option value="WARNING">Warnings Only</option>
+            <option value="INFO">Info Only</option>
+        </select>
+        <select id="categoryFilter" onchange="filterTable()">
+            <option value="ALL">All Categories</option>
+            <option value="Code Quality">Code Quality</option>
+<option value="Complexity">Complexity</option>
+        </select>
+    </div>
+    <table id="issuesTable">
+        <thead>
+            <tr>
+                <th>Severity</th>
+                <th>Rule</th>
+                <th>Role</th>
+                <th>File</th>
+                <th>Line</th>
+                <th>Category</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+        <tr data-severity="WARNING" data-category="Complexity">
+            <td><span class="badge warning">WARNING</span></td>
+            <td class="line-col">DN018</td>
+            <td>Service</td>
+            <td class="file-col">Services\PdfGeneratorService.cs</td>
+            <td class="line-col">25</td>
+            <td>Complexity</td>
+            <td>Method &#x27;GenerateIndianInvoicePdfAsync&#x27; has elevated cyclomatic complexity (10).</td>
+        </tr>
+        
+        <tr data-severity="WARNING" data-category="Code Quality">
+            <td><span class="badge warning">WARNING</span></td>
+            <td class="line-col">DN019</td>
+            <td>Service</td>
+            <td class="file-col">Services\PdfGeneratorService.cs</td>
+            <td class="line-col">25</td>
+            <td>Code Quality</td>
+            <td>Method &#x27;GenerateIndianInvoicePdfAsync&#x27; spans 151 lines; consider decomposing.</td>
+        </tr>
+        
+        <tr data-severity="WARNING" data-category="Code Quality">
+            <td><span class="badge warning">WARNING</span></td>
+            <td class="line-col">DN019</td>
+            <td>ViewModel</td>
+            <td class="file-col">ViewModel\MainPageViewModel.cs</td>
+            <td class="line-col">343</td>
+            <td>Code Quality</td>
+            <td>Method &#x27;ExecuteGeneratePdfCommandAsync&#x27; spans 62 lines; consider decomposing.</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+<script>
+let filterTimer = null;
+function debouncedFilter() {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(filterTable, 150);
+}
+function filterTable() {
+    const search = document.getElementById("searchInput").value.toLowerCase();
+    const severity = document.getElementById("severityFilter").value;
+    const category = document.getElementById("categoryFilter").value;
+    const rows = document.querySelectorAll("#issuesTable tbody tr");
+    rows.forEach(row => {
+        const matchesSev = (severity === "ALL" || row.getAttribute("data-severity") === severity);
+        const matchesCat = (category === "ALL" || row.getAttribute("data-category") === category);
+        const matchesText = row.innerText.toLowerCase().includes(search);
+        row.style.display = (matchesSev && matchesCat && matchesText) ? "" : "none";
+    });
+}
+</script>
+</body>
+</html>

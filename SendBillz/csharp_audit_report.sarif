@@ -1,0 +1,158 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "DotNet C# Static Analyzer (AST)",
+          "version": "8.0.0",
+          "rules": [
+            {
+              "id": "DN018",
+              "name": "DN018_Complexity",
+              "shortDescription": {
+                "text": "[DN018] Complexity check"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "DN019",
+              "name": "DN019_CodeQuality",
+              "shortDescription": {
+                "text": "[DN019] Code Quality check"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "DN044",
+              "name": "DN044_MemoryLeak",
+              "shortDescription": {
+                "text": "[DN044] Memory Leak check"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            }
+          ]
+        }
+      },
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file:///C:/Users/bramha/Downloads/SendBillz-master/SendBillz/"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DN018",
+          "level": "warning",
+          "message": {
+            "text": "[WARNING] [DN018] [Service] Method 'GenerateIndianInvoicePdfAsync' has elevated cyclomatic complexity (10)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Services/PdfGeneratorService.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 25,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "DN019",
+          "level": "warning",
+          "message": {
+            "text": "[WARNING] [DN019] [Service] Method 'GenerateIndianInvoicePdfAsync' spans 151 lines; consider decomposing."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Services/PdfGeneratorService.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 25,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "DN019",
+          "level": "warning",
+          "message": {
+            "text": "[WARNING] [DN019] [ViewModel] Method 'ExecuteGeneratePdfCommandAsync' spans 62 lines; consider decomposing."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ViewModel/MainPageViewModel.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 397,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "DN044",
+          "level": "error",
+          "message": {
+            "text": "[CRITICAL] [DN044] [ViewModel] Disposable resource created without an inline using declaration/statement or explicit disposal."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ViewModel/MainPageViewModel.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 471,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "DN044",
+          "level": "error",
+          "message": {
+            "text": "[CRITICAL] [DN044] [ViewModel] Disposable resource created without an inline using declaration/statement or explicit disposal."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ViewModel/MainPageViewModel.cs",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 485,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

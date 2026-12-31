@@ -4,12 +4,12 @@ namespace SendBillz.Services
 {
     public class DialogService : IDialogService
     {
-        public async Task ShowAlertAsync(string title, string message, string cancel)
+        public async Task ShowAlertAsync(string title, string message, string cancel, CancellationToken cancellationToken = default)
         {
-            // Ensure MainPage is not null
-            if (Application.Current?.MainPage != null)
+            var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+            if (page is not null)
             {
-                await Application.Current.MainPage.DisplayAlert(title, message, cancel);
+                await page.DisplayAlertAsync(title, message, cancel);
             }
         }
     }
